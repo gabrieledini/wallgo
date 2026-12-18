@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#5cc8ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Wall Go">
+<title>Wall Go</title>
+<link rel="manifest" id="manifest">
+<link rel="icon" id="favicon">
+<link rel="apple-touch-icon" id="appleicon">
+<script>
+// Icona generata al volo + manifest incorporato (installabile)
+(function(){
+  function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);}
+  function mk(sz){
+    const c=document.createElement('canvas');c.width=c.height=sz;
+    const g=c.getContext('2d'),s=sz/512;
+    const gr=g.createLinearGradient(0,0,0,sz);gr.addColorStop(0,'#7ad7ff');gr.addColorStop(1,'#b8f28c');
+    g.fillStyle=gr;g.fillRect(0,0,sz,sz);
+    g.fillStyle='#fff3d6';rr(g,72*s,72*s,368*s,368*s,44*s);g.fill();
+    for(let r=0;r<3;r++)for(let k=0;k<3;k++){g.fillStyle='#ffffff';rr(g,(92+k*112)*s,(92+r*112)*s,104*s,104*s,18*s);g.fill();}
+    g.fillStyle='#2e7d32';rr(g,(196)*s,(88)*s,8*s,220*s,4*s);g.fill();
+    g.fillStyle='#e65100';rr(g,(204)*s,(300)*s,220*s,8*s,4*s);g.fill();
+    g.font=(78*s)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.fillText('🐸',144*s,148*s);g.fillText('🐥',368*s,370*s);
+    return c.toDataURL('image/png');
+  }
+  const i192=mk(192),i512=mk(512);
+  const base=location.href.split('#')[0].split('?')[0];
+  const scope=base.replace(/[^/]*$/,'');
+  const m={name:'Wall Go',short_name:'Wall Go',start_url:base,scope:scope,display:'standalone',
+    orientation:'portrait',background_color:'#bff0ff',theme_color:'#5cc8ff',
+    icons:[{src:i192,sizes:'192x192',type:'image/png'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  document.getElementById('manifest').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));
+  document.getElementById('favicon').href=i192;
+  document.getElementById('appleicon').href=i192;
+})();
+</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Comic Sans MS","Chalkboard SE","Baloo 2","Nunito",ui-rounded,system-ui,sans-serif;
+  background:linear-gradient(180deg,#bff0ff 0%,#e6ffd1 100%);color:#3b2a1a;
+  display:flex;flex-direction:column;align-items:center;min-height:100dvh;
+  padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);user-select:none;overflow-x:hidden}
+h1{margin:10px 0 4px;font-size:30px;letter-spacing:1px;color:#ff6b6b;text-shadow:2px 2px 0 #fff,4px 4px 0 #ffd93d}
+.scores{display:flex;gap:10px;width:100%;max-width:600px;justify-content:center}
+.pill{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border-radius:20px;padding:6px 12px;
+  border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.12);transition:transform .2s}
+.pill .em{font-size:30px}
+.pill .nm{font-size:14px;line-height:1.1}
+.pill .pt{margin-left:auto;font-size:28px;font-weight:bold}
+.pill.active{transform:scale(1.06)}
+#p0.active{border-color:#43b649}
+#p1.active{border-color:#ff9f1a}
+#msg{margin:8px 0;min-height:26px;font-size:18px;text-align:center;background:#fffbe6;border-radius:14px;
+  padding:4px 14px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+#board{width:min(96vw,calc(100dvh - 250px));max-width:600px;min-width:280px;touch-action:manipulation}
+.btns{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;justify-content:center}
+button{font-family:inherit;font-size:17px;border:none;border-radius:16px;padding:10px 16px;cursor:pointer;
+  background:#ffd93d;color:#3b2a1a;box-shadow:0 4px 0 #d4a800;font-weight:bold}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #d4a800}
+button.blue{background:#6ecbff;box-shadow:0 4px 0 #2a8fc4}
+button.green{background:#7ee081;box-shadow:0 4px 0 #3c9c40}
+button.hide{display:none}
+.slot{animation:pulse 1s infinite ease-in-out}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.selring{animation:spin 1.2s infinite linear;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal{position:fixed;inset:0;background:rgba(40,60,90,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal.hide{display:none}
+.card{background:#fff;border-radius:26px;padding:20px;max-width:420px;width:100%;text-align:center;
+  box-shadow:0 8px 0 rgba(0,0,0,.15);border:5px solid #ffd93d;max-height:90dvh;overflow:auto}
+.card h2{margin:4px 0 10px;font-size:26px}
+.card p,.card li{font-size:16px;text-align:left;line-height:1.4}
+.card .big{font-size:56px;margin:0}
+.card button{width:100%;margin-top:10px;font-size:19px}
+.conf{position:fixed;top:-40px;font-size:30px;pointer-events:none;z-index:20;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(540deg)}}
+</style>
+</head>
+<body>
+<h1>Wall Go 🧱</h1>
+<div class="scores">
+  <div class="pill" id="p0"><span class="em">🐸</span><span class="nm" id="n0">Rane</span><span class="pt" id="s0">0</span></div>
+  <div class="pill" id="p1"><span class="em">🐥</span><span class="nm" id="n1">Pulcini</span><span class="pt" id="s1">0</span></div>
+</div>
+<div id="msg"></div>
+<svg id="board" viewBox="0 0 684 684" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="btns">
+  <button id="undo" class="blue hide">↩️ Annulla</button>
+  <button id="newg" class="green">🔄 Nuova partita</button>
+  <button id="rules">❓ Regole</button>
+</div>
+
+<div class="modal" id="startM">
+  <div class="card">
+    <p class="big">🐸 🧱 🐥</p>
+    <h2>Come vuoi giocare?</h2>
+    <button class="blue" id="cpuBtn">🧒 contro 🤖 computer</button>
+    <button class="green" id="twoBtn">🧒 contro 🧒 due giocatori</button>
+  </div>
+</div>
+
+<div class="modal hide" id="rulesM">
+  <div class="card">
+    <h2>Come si gioca 📖</h2>
+    <ul>
+      <li>🎯 <b>Scopo:</b> chiudere con i muri la zona più grande per i tuoi animaletti.</li>
+      <li>🐾 <b>Inizio:</b> ognuno ha 2 pedine già sul tabellone e ne mette altre 2 dove vuole.</li>
+      <li>👆 <b>Turno:</b> tocca una tua pedina e spostala di <b>1 o 2 caselle</b> (dritto, niente diagonali). Puoi anche restare ferma: ritocca la pedina.</li>
+      <li>🧱 Poi metti <b>un muro</b> su un lato della casella dove sei arrivato.</li>
+      <li>🚫 Non si passa attraverso i muri né sopra le altre pedine.</li>
+      <li>🏁 La partita finisce quando ogni zona chiusa ha dentro animaletti di <b>una sola squadra</b>. Ogni casella della tua zona vale 1 punto!</li>
+    </ul>
+    <button id="closeRules">Ho capito! 👍</button>
+  </div>
+</div>
+
+<div class="modal hide" id="endM">
+  <div class="card">
+    <p class="big" id="endEmoji">🏆</p>
+    <h2 id="endTitle"></h2>
+    <p id="endText" style="text-align:center"></p>
+    <button class="green" id="again">🔄 Gioca ancora</button>
+    <button class="blue" id="seeBoard">👀 Guarda il tabellone</button>
+  </div>
+</div>
+
+<script>
+const N=7,S=80,G=14,M=20,STEP=S+G,W=2*M+N*S+(N-1)*G;
+const P=[
+  {name:'Rane',emoji:'🐸',col:'#43b649',dark:'#2e7d32',light:'#c9f2c1'},
+  {name:'Pulcini',emoji:'🐥',col:'#ff9f1a',dark:'#e65100',light:'#ffe2b3'}
+];
+const DIRS=[['N',-1,0],['S',1,0],['W',0,-1],['E',0,1]];
+const $=id=>document.getElementById(id);
+const svg=$('board');
+let st=null,vsCpu=true,busy=false;
+
+/* ---------- regole ---------- */
+function wk(r,c,s){
+  if(s==='N')return r>0?'h'+(r-1)+','+c:null;
+  if(s==='S')return r<N-1?'h'+r+','+c:null;
+  if(s==='W')return c>0?'v'+r+','+(c-1):null;
+  return c<N-1?'v'+r+','+c:null;
+}
+function canStep(walls,r,c,D){const k=wk(r,c,D[0]);return k!==null&&!walls[k];}
+function occ(pawns,r,c,except){return pawns.some((q,i)=>i!==except&&q.r===r&&q.c===c);}
+function freeSides(walls,r,c){return DIRS.filter(D=>canStep(walls,r,c,D)).map(D=>D[0]);}
+function reach(s,i){
+  const q=s.pawns[i],seen=new Set([q.r*N+q.c]);let fr=[[q.r,q.c]];
+  for(let d=1;d<=2;d++){
+    const nx=[];
+    for(const [r,c] of fr)for(const D of DIRS){
+      if(!canStep(s.walls,r,c,D))continue;
+      const nr=r+D[1],nc=c+D[2],id=nr*N+nc;
+      if(seen.has(id)||occ(s.pawns,nr,nc,i))continue;
+      seen.add(id);nx.push([nr,nc]);
+    }
+    fr=nx;
+  }
+  // solo caselle dove poi si può mettere un muro
+  return [...seen].filter(k=>freeSides(s.walls,(k/N)|0,k%N).length>0);
+}
+function actions(s,p){
+  const out=[];
+  s.pawns.forEach((q,i)=>{
+    if(q.p!==p)return;
+    for(const k of reach(s,i)){
+      const r=(k/N)|0,c=k%N;
+      for(const sd of freeSides(s.walls,r,c))out.push({i,r,c,side:sd});
+    }
+  });
+  return out;
+}
+function regions(s){
+  const id=new Array(N*N).fill(-1),regs=[];
+  for(let k=0;k<N*N;k++){
+    if(id[k]>=0)continue;
+    const reg={cells:[],owners:new Set()},n=regs.length,stack=[k];id[k]=n;
+    while(stack.length){
+      const x=stack.pop();reg.cells.push(x);
+      const r=(x/N)|0,c=x%N;
+      for(const D of DIRS){
+        if(!canStep(s.walls,r,c,D))continue;
+        const y=(r+D[1])*N+c+D[2];
+        if(id[y]<0){id[y]=n;stack.push(y);}
+      }
+    }
+    regs.push(reg);
+  }
+  for(const q of s.pawns)regs[id[q.r*N+q.c]].owners.add(q.p);
+  return {regs,id};
+}
+function scores(s){
+  const sc=[0,0];
+  for(const g of regions(s).regs)if(g.owners.size===1)sc[[...g.owners][0]]+=g.cells.length;
+  return sc;
+}
+function isOver(s){return regions(s).regs.every(g=>g.owners.size<=1);}
+
+/* ---------- computer ---------- */
+function dist(s,p){
+  const d=new Array(N*N).fill(99),q=[];
+  for(const x of s.pawns)if(x.p===p){const k=x.r*N+x.c;d[k]=0;q.push(k);}
+  for(let h=0;h<q.length;h++){
+    const k=q[h],r=(k/N)|0,c=k%N;
+    for(const D of DIRS){
+      if(!canStep(s.walls,r,c,D))continue;
+      const y=(r+D[1])*N+c+D[2];
+      if(d[y]>d[k]+1){d[y]=d[k]+1;q.push(y);}
+    }
+  }
+  return d;
+}
+function evalFor(s,p){
+  const a=dist(s,p),b=dist(s,1-p);let v=0;
+  for(let k=0;k<N*N;k++){if(a[k]<b[k])v++;else if(b[k]<a[k])v--;}
+  const sc=scores(s);
+  return v+2*(sc[p]-sc[1-p]);
+}
+function clone(s){return {pawns:s.pawns.map(q=>({...q})),walls:{...s.walls}};}
+function pickBest(list){
+  const best=Math.max(...list.map(x=>x.v));
+  const top=list.filter(x=>x.v>=best-0.01);
+  return top[Math.floor(Math.random()*top.length)];
+}
+function cpuPlace(){
+  const list=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(occ(st.pawns,r,c,-1))continue;
+    const s=clone(st);s.pawns.push({p:st.turn,r,c});
+    list.push({r,c,v:evalFor(s,st.turn)+Math.random()*0.5});
+  }
+  return pickBest(list);
+}
+function cpuMove(){
+  const list=actions(st,st.turn).map(a=>{
+    const s=clone(st);s.pawns[a.i].r=a.r;s.pawns[a.i].c=a.c;
+    s.walls[wk(a.r,a.c,a.side)]=st.turn+1;
+    return {...a,v:evalFor(s,st.turn)+Math.random()*0.3};
+  });
+  return pickBest(list);
+}
+function maybeCpu(){
+  if(!vsCpu||st.turn!==1||st.phase==='end')return;
+  busy=true;
+  setTimeout(()=>{
+    if(st.phase==='place'){
+      const m=cpuPlace();placePawn(m.r,m.c);busy=false;render();maybeCpu();
+    }else if(st.phase==='move'){
+      const a=cpuMove();
+      st.sel=a.i;st.from={r:st.pawns[a.i].r,c:st.pawns[a.i].c};
+      st.pawns[a.i].r=a.r;st.pawns[a.i].c=a.c;st.phase='wall';render();
+      setTimeout(()=>{placeWall(wk(a.r,a.c,a.side));busy=false;},550);
+    }
+  },650);
+}
+
+/* ---------- partita ---------- */
+function newGame(cpu){
+  vsCpu=cpu;busy=false;
+  $('n1').textContent=cpu?'Pulcini 🤖':'Pulcini';
+  st={pawns:[{p:0,r:1,c:1},{p:1,r:1,c:5},{p:1,r:5,c:1},{p:0,r:5,c:5}],
+      walls:{},phase:'place',order:[0,1,1,0],oi:0,turn:0,sel:-1,from:null,note:''};
+  render();maybeCpu();
+}
+function placePawn(r,c){
+  st.pawns.push({p:st.turn,r,c});st.oi++;
+  if(st.oi<st.order.length)st.turn=st.order[st.oi];
+  else{st.phase='move';st.turn=1;}
+}
+function placeWall(key){
+  st.walls[key]=st.turn+1;
+  st.sel=-1;st.from=null;st.phase='move';
+  if(isOver(st)){endGame();return;}
+  const next=1-st.turn;st.note='';
+  if(actions(st,next).length)st.turn=next;
+  else if(actions(st,st.turn).length)st.note=P[next].emoji+' non può muoversi, salta il turno! ';
+  else{endGame();return;}
+  render();maybeCpu();
+}
+function endGame(){
+  st.phase='end';render();
+  const sc=scores(st);
+  let t,e,txt=`🐸 ${sc[0]}  –  ${sc[1]} 🐥`;
+  if(sc[0]===sc[1]){t='Pareggio!';e='🤝';}
+  else{const w=sc[0]>sc[1]?0:1;e=P[w].emoji+'🏆';
+    t=(vsCpu&&w===1)?'Ha vinto il computer!':`Vincono i ${P[w].name}!`;
+    if(w===0)t=`Vincono le ${P[0].name}!`;
+    if(!(vsCpu&&w===1))confetti();}
+  $('endEmoji').textContent=e;$('endTitle').textContent=t;$('endText').textContent=txt;
+  setTimeout(()=>$('endM').classList.remove('hide'),500);
+}
+function confetti(){
+  const em=['🎉','⭐','🎈','✨','🧱','🐸','🐥'];
+  for(let i=0;i<36;i++){
+    const d=document.createElement('div');d.className='conf';
+    d.textContent=em[i%em.length];d.style.left=Math.random()*100+'vw';
+    d.style.animationDuration=(2+Math.random()*2)+'s';d.style.animationDelay=Math.random()*0.8+'s';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),5000);
+  }
+}
+function human(){return !busy&&st.phase!=='end'&&(!vsCpu||st.turn===0);}
+
+/* ---------- input ---------- */
+svg.addEventListener('click',e=>{
+  if(!human())return;
+  const sl=e.target.closest('[data-slot]');
+  if(sl&&st.phase==='wall'){placeWall(sl.dataset.slot);return;}
+  const ce=e.target.closest('[data-cell]');if(!ce)return;
+  const [r,c]=ce.dataset.cell.split(',').map(Number);
+  if(st.phase==='place'){
+    if(!occ(st.pawns,r,c,-1)){placePawn(r,c);render();maybeCpu();}
+    return;
+  }
+  if(st.phase!=='move')return;
+  const pi=st.pawns.findIndex(q=>q.r===r&&q.c===c);
+  if(pi>=0&&st.pawns[pi].p===st.turn&&pi!==st.sel){
+    st.sel=reach(st,pi).length?pi:-1;
+    st.note=st.sel<0?'Questa pedina è bloccata, scegline un\'altra! ':'';
+    render();return;
+  }
+  if(st.sel>=0&&reach(st,st.sel).includes(r*N+c)){
+    const q=st.pawns[st.sel];st.from={r:q.r,c:q.c};q.r=r;q.c=c;st.phase='wall';st.note='';render();
+  }
+});
+$('undo').onclick=()=>{
+  if(!human()||st.phase!=='wall')return;
+  const q=st.pawns[st.sel];q.r=st.from.r;q.c=st.from.c;st.from=null;st.phase='move';render();
+};
+$('newg').onclick=()=>$('startM').classList.remove('hide');
+$('cpuBtn').onclick=()=>{$('startM').classList.add('hide');newGame(true);};
+$('twoBtn').onclick=()=>{$('startM').classList.add('hide');newGame(false);};
+$('rules').onclick=()=>$('rulesM').classList.remove('hide');
+$('closeRules').onclick=()=>$('rulesM').classList.add('hide');
+$('again').onclick=()=>{$('endM').classList.add('hide');$('startM').classList.remove('hide');};
+$('seeBoard').onclick=()=>$('endM').classList.add('hide');
+
+/* ---------- disegno ---------- */
+const cx=c=>M+c*STEP, cy=r=>M+r*STEP;
+function render(){
+  if(!st)return;
+  const {regs,id}=regions(st);
+  const owner=new Array(N*N).fill(-1);
+  for(let k=0;k<N*N;k++){const g=regs[id[k]];if(g.owners.size===1)owner[k]=[...g.owners][0];}
+  const hum=human();
+  const hl=new Set();
+  if(hum&&st.phase==='move'&&st.sel>=0)reach(st,st.sel).forEach(k=>hl.add(k));
+  if(hum&&st.phase==='place')for(let k=0;k<N*N;k++)if(!occ(st.pawns,(k/N)|0,k%N,-1))hl.add(k);
+  let h=`<rect x="4" y="4" width="${W-8}" height="${W-8}" rx="30" fill="#ffe9b8" stroke="#e8b960" stroke-width="6"/>`;
+  // caselle
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const k=r*N+c;let fill=owner[k]>=0?P[owner[k]].light:'#ffffff',stroke='none';
+    if(hl.has(k)){fill='#fff59d';stroke=P[st.turn].col;}
+    h+=`<rect data-cell="${r},${c}" x="${cx(c)}" y="${cy(r)}" width="${S}" height="${S}" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="${stroke==='none'?0:4}" stroke-dasharray="${stroke==='none'?'':'8 6'}"/>`;
+  }
+  // muri piazzati
+  for(const key in st.walls){
+    const o=st.walls[key]-1,t=key[0],[r,c]=key.slice(1).split(',').map(Number);
+    if(t==='v')h+=`<rect x="${cx(c)+S-1}" y="${cy(r)-4}" width="${G+2}" height="${S+8}" rx="7" fill="${P[o].dark}"/>`;
+    else h+=`<rect x="${cx(c)-4}" y="${cy(r)+S-1}" width="${S+8}" height="${G+2}" rx="7" fill="${P[o].dark}"/>`;
+  }
+  // pedine
+  st.pawns.forEach((q,i)=>{
+    const x=cx(q.c)+S/2,y=cy(q.r)+S/2;
+    if(i===st.sel&&st.phase!=='end')h+=`<circle class="selring" cx="${x}" cy="${y}" r="38" fill="none" stroke="#ff5252" stroke-width="5" stroke-dasharray="10 8"/>`;
+    h+=`<g data-cell="${q.r},${q.c}"><circle cx="${x}" cy="${y}" r="31" fill="${P[q.p].col}" stroke="#fff" stroke-width="5"/>`+
+       `<text x="${x}" y="${y+2}" text-anchor="middle" dominant-baseline="central" font-size="38">${P[q.p].emoji}</text></g>`;
+  });
+  // posti per il muro
+  if(st.phase==='wall'&&st.sel>=0){
+    const q=st.pawns[st.sel];
+    for(const sd of freeSides(st.walls,q.r,q.c)){
+      const key=wk(q.r,q.c,sd),t=key[0],[r,c]=key.slice(1).split(',').map(Number);
+      let x,y,w,hh,hx,hy,hw,hh2;
+      if(t==='v'){x=cx(c)+S;y=cy(r);w=G;hh=S;hx=x-22;hy=y;hw=G+44;hh2=S;}
+      else{x=cx(c);y=cy(r)+S;w=S;hh=G;hx=x;hy=y-22;hw=S;hh2=G+44;}
+      h+=`<rect class="slot" x="${x-2}" y="${y-2}" width="${w+4}" height="${hh+4}" rx="7" fill="${P[st.turn].col}" stroke="#fff" stroke-width="2"/>`;
+      if(hum)h+=`<rect data-slot="${key}" x="${hx}" y="${hy}" width="${hw}" height="${hh2}" fill="transparent" style="cursor:pointer"/>`;
+    }
+  }
+  svg.innerHTML=h;
+  // punteggi e messaggi
+  const sc=scores(st);
+  $('s0').textContent=sc[0];$('s1').textContent=sc[1];
+  $('p0').classList.toggle('active',st.turn===0&&st.phase!=='end');
+  $('p1').classList.toggle('active',st.turn===1&&st.phase!=='end');
+  $('undo').classList.toggle('hide',!(hum&&st.phase==='wall'));
+  const who=P[st.turn].emoji;let m='';
+  if(st.phase==='end')m='🏁 Partita finita!';
+  else if(!hum)m=`${who} Il computer ci pensa… 🤔`;
+  else if(st.phase==='place')m=`${who} Tocca una casella per mettere un animaletto`;
+  else if(st.phase==='move')m=st.sel<0?`${who} Scegli un tuo animaletto`:`${who} Tocca una casella gialla (o di nuovo lui per restare)`;
+  else m=`${who} Ora metti un muro 🧱 su un lato`;
+  $('msg').textContent=(st.note||'')+m;
+}
+newGame(true);
+$('startM').classList.remove('hide');
+</script>
+</body>
+</html>
